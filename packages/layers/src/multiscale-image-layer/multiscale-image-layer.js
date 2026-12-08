@@ -67,7 +67,7 @@ const MultiscaleImageLayer = class extends CompositeLayer {
     const { width, height } = getImageSize(loader[0]);
     const levelZooms = getPyramidZoomLevels(loader);
     const userScale = modelMatrix ? modelMatrix.getScale() : [1, 1, 1];
-    console.log(`[viv modelMatrix] ${id}`, {
+    console.debug(`[viv modelMatrix] ${id}`, {
       modelMatrix: modelMatrix ? Array.from(modelMatrix) : null,
       modelMatrixScale: userScale,
       zoomOffset: Math.round(Math.log2(userScale[0])),
