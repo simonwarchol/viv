@@ -1,7 +1,7 @@
 import { fromBlob, fromFile, fromUrl } from 'geotiff';
 import type { GeoTIFF, GeoTIFFImage } from 'geotiff';
 import type { DimensionOrder, OmeXml, PhysicalUnit } from '../../omexml';
-import { assert, DTYPE_LOOKUP, getLabels, prevPowerOf2 } from '../../utils';
+import { assert, DTYPE_LOOKUP, getLabels } from '../../utils';
 import type { MultiTiffImage } from '../multi-tiff';
 import { createOffsetsProxy } from './proxies';
 import type { ScannerOptions } from './resolve-offsets';
@@ -208,11 +208,7 @@ export function getShapeForLevel(options: {
 }
 
 export function getTiffTileSize(image: GeoTIFFImage) {
-  const tileWidth = image.getTileWidth();
-  const tileHeight = image.getTileHeight();
-  const size = Math.min(tileWidth, tileHeight);
-  // deck.gl requirement for power-of-two tile size.
-  return prevPowerOf2(size);
+  return Math.min(image.getTileWidth(), image.getTileHeight());
 }
 
 // Inspired by/borrowed from https://geotiffjs.github.io/geotiff.js/geotiffimage.js.html#line297

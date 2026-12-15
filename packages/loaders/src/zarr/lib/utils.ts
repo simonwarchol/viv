@@ -1,6 +1,6 @@
 import * as zarr from 'zarrita';
 import type { OmeXml } from '../../omexml';
-import { getLabels, isInterleaved, prevPowerOf2 } from '../../utils';
+import { getLabels, isInterleaved } from '../../utils';
 
 import type { Labels } from '@vivjs/types';
 import type { Axis, RootAttrs } from '../ome-zarr';
@@ -143,7 +143,5 @@ export async function loadMultiscales(store: ZarrArray['store'], path = '') {
 export function guessTileSize(arr: ZarrArray) {
   const interleaved = isInterleaved(arr.shape);
   const [yChunk, xChunk] = arr.chunks.slice(interleaved ? -3 : -2);
-  const size = Math.min(yChunk, xChunk);
-  // deck.gl requirement for power-of-two tile size.
-  return prevPowerOf2(size);
+  return Math.min(yChunk, xChunk);
 }

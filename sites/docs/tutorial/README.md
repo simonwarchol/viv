@@ -58,10 +58,8 @@ $ bfconvert -tilex 512 -tiley 512 -pyramid-resolutions 6 -pyramid-scale 2  -comp
 All the above arguments are necessary except for `-compression` which is optional (default uncompressed). In order for an image to be compatible with Viv:
 
 - `-pyramid-scale` must be 2
-- `-tilex` must equal `-tiley` (ideally a power of 2)
+- `-tilex` must equal `-tiley`
 - `-pyramid-resolutions` must be computed using the image dimensions and tile size. For example, for a `4096 x 4096` with tile size of `512`, `3 = log2(ceil(4096 / 512))` resolutions should work well.
-  a power of 2), and the `-pyramid-resolutions` argument should be adjusted to match the size of your image and your choice of tile size.
-  For example, if you have a `4096 x 4096` and tile size of `512`, `3 = log2(ceil(4096 / 512))` resolutions should work well.
   For the `LuCa-7color_Scan1.qptiff` image, `6 = max(log2(ceil(12480 / 512)), log2(ceil(17280 / 512)))` resolutions work best as the image is `12480 x 17280` in size.
   There is currently [no "auto" feature for inferring the number of pyramid resolutions](https://github.com/ome/bioformats/issues/3644).
   Without the compression set, i.e `-compression LZW`, the output image will be uncompressed.

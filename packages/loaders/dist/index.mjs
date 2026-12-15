@@ -90,9 +90,6 @@ function getImageSize(source) {
   const [height, width] = source.shape.slice(interleaved ? -3 : -2);
   return { height, width };
 }
-function prevPowerOf2(x) {
-  return 2 ** Math.floor(Math.log2(x));
-}
 const SIGNAL_ABORTED = "__vivSignalAborted";
 function isElement(node) {
   return node.nodeType === 1;
@@ -547,8 +544,7 @@ function getShapeForLevel(options) {
 function getTiffTileSize(image) {
   const tileWidth = image.getTileWidth();
   const tileHeight = image.getTileHeight();
-  const size = Math.min(tileWidth, tileHeight);
-  return prevPowerOf2(size);
+  return Math.min(tileWidth, tileHeight);
 }
 function guessImageDataType(image) {
   const sampleIndex = 0;
@@ -1943,8 +1939,7 @@ async function loadMultiscales(store, path = "") {
 function guessTileSize(arr) {
   const interleaved = isInterleaved(arr.shape);
   const [yChunk, xChunk] = arr.chunks.slice(interleaved ? -3 : -2);
-  const size = Math.min(yChunk, xChunk);
-  return prevPowerOf2(size);
+  return Math.min(yChunk, xChunk);
 }
 
 function getIndexer(labels) {
