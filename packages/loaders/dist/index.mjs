@@ -542,9 +542,7 @@ function getShapeForLevel(options) {
   return resolutionShape;
 }
 function getTiffTileSize(image) {
-  const tileWidth = image.getTileWidth();
-  const tileHeight = image.getTileHeight();
-  return Math.min(tileWidth, tileHeight);
+  return Math.min(image.getTileWidth(), image.getTileHeight());
 }
 function guessImageDataType(image) {
   const sampleIndex = 0;
@@ -1756,15 +1754,28 @@ function defaultCreateWorker() {
 class WorkerWrapper {
   constructor(worker) {
     __publicField$2(this, "worker");
+    __publicField$2(this, "loadError", null);
+    __publicField$2(this, "loaded", false);
     __publicField$2(this, "jobIdCounter", 0);
     __publicField$2(this, "jobs", /* @__PURE__ */ new Map());
     this.worker = worker;
     this.worker.addEventListener("message", (e) => this.onWorkerMessage(e));
+    this.worker.addEventListener("error", () => this.onWorkerError());
+  }
+  onWorkerError() {
+    if (this.loaded)
+      return;
+    this.loadError = new Error("Failed to load the decoder worker");
+    for (const job of this.jobs.values())
+      job.reject(this.loadError);
+    this.jobs.clear();
+    this.worker.terminate();
   }
   getJobCount() {
     return this.jobs.size;
   }
   onWorkerMessage(e) {
+    this.loaded = true;
     const { jobId, error, ...result } = e.data;
     const job = this.jobs.get(jobId);
     this.jobs.delete(jobId);
@@ -1802,7 +1813,11 @@ class Pool {
   }
   async decode(fileDirectory, buffer) {
     if (this.workerWrappers) {
-      const workerWrapper = (await this.workerWrappers).reduce(
+      const wrappers = await this.workerWrappers;
+      const loaded = wrappers.filter((w) => !w.loadError);
+      if (loaded.length === 0)
+        throw wrappers[0].loadError;
+      const workerWrapper = loaded.reduce(
         (a, b) => a.getJobCount() < b.getJobCount() ? a : b
       );
       const { decoded } = await workerWrapper.submitJob(

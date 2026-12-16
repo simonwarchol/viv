@@ -27,6 +27,8 @@ function defaultCreateWorker(): Worker {
  */
 class WorkerWrapper {
   worker: Worker;
+  loadError: Error | null = null;
+  private loaded = false;
   private jobIdCounter = 0;
   private jobs = new Map<
     number,
@@ -39,6 +41,16 @@ class WorkerWrapper {
   constructor(worker: Worker) {
     this.worker = worker;
     this.worker.addEventListener('message', e => this.onWorkerMessage(e));
+    this.worker.addEventListener('error', () => this.onWorkerError());
+  }
+
+  private onWorkerError() {
+    // After loading, decode errors come back as messages
+    if (this.loaded) return;
+    this.loadError = new Error('Failed to load the decoder worker');
+    for (const job of this.jobs.values()) job.reject(this.loadError);
+    this.jobs.clear();
+    this.worker.terminate();
   }
 
   getJobCount() {
@@ -46,6 +58,7 @@ class WorkerWrapper {
   }
 
   private onWorkerMessage(e: MessageEvent) {
+    this.loaded = true;
     const { jobId, error, ...result } = e.data as {
       jobId: number;
       error?: string;
@@ -76,6 +89,9 @@ class WorkerWrapper {
 /**
  * Decoder pool for geotiff.js: same surface as geotiff's default Pool (`decode` /
  * `destroy`) but always sends work to decoder workers when `size > 0`.
+ *
+ * With Vite, set `optimizeDeps: { exclude: ['@vivjs/loaders'] }` and
+ * `worker: { format: 'es' }`, or pass `createWorker`.
  */
 export class Pool implements DecodePool {
   private workerWrappers: Promise<WorkerWrapper[]> | null = null;
@@ -100,7 +116,10 @@ export class Pool implements DecodePool {
     buffer: ArrayBuffer
   ): Promise<ArrayBuffer> {
     if (this.workerWrappers) {
-      const workerWrapper = (await this.workerWrappers).reduce((a, b) =>
+      const wrappers = await this.workerWrappers;
+      const loaded = wrappers.filter(w => !w.loadError);
+      if (loaded.length === 0) throw wrappers[0].loadError;
+      const workerWrapper = loaded.reduce((a, b) =>
         a.getJobCount() < b.getJobCount() ? a : b
       );
       const { decoded } = await workerWrapper.submitJob(

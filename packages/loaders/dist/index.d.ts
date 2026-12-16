@@ -14,6 +14,9 @@ type DecodePool = {
 /**
  * Decoder pool for geotiff.js: same surface as geotiff's default Pool (`decode` /
  * `destroy`) but always sends work to decoder workers when `size > 0`.
+ *
+ * With Vite, set `optimizeDeps: { exclude: ['@vivjs/loaders'] }` and
+ * `worker: { format: 'es' }`, or pass `createWorker`.
  */
 declare class Pool implements DecodePool {
     private workerWrappers;
